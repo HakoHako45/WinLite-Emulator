@@ -277,18 +277,43 @@ public class ExternalController {
         return obj instanceof ExternalController ? ((ExternalController)obj).id.equals(this.id) : super.equals(obj);
     }
 
+    // Stick tuning of the active controls profile (null or default = built-in behavior).
+    private static volatile StickTuning stickTuning = null;
+
+    public static void setStickTuning(StickTuning tuning) {
+        stickTuning = tuning;
+    }
+
+    /** Dead zone that bindings / mouse sticks still apply on top of the controller state. */
+    public static float getBindingDeadZone() {
+        StickTuning t = stickTuning;
+        return (t == null || t.isDefault()) ? ControlElement.STICK_DEAD_ZONE : StickTuning.ACTIVE_THRESHOLD;
+    }
+
     private void processJoystickInput(MotionEvent event) {
         // Radial dead zone per stick, values passed on unscaled (the game applies its own dead zone
         // on top). A per-axis cut snapped small off-axis movement to 0, so the stick "stuck" to
         // the horizontal / vertical near the axes.
         float lx = getRawAxis(event, MotionEvent.AXIS_X), ly = getRawAxis(event, MotionEvent.AXIS_Y);
         float rx = getRawAxis(event, MotionEvent.AXIS_Z), ry = getRawAxis(event, MotionEvent.AXIS_RZ);
-        boolean leftOut = lx * lx + ly * ly >= ControlElement.STICK_DEAD_ZONE * ControlElement.STICK_DEAD_ZONE;
-        boolean rightOut = rx * rx + ry * ry >= ControlElement.STICK_DEAD_ZONE * ControlElement.STICK_DEAD_ZONE;
-        state.thumbLX = leftOut ? lx : 0f;
-        state.thumbLY = leftOut ? ly : 0f;
-        state.thumbRX = rightOut ? rx : 0f;
-        state.thumbRY = rightOut ? ry : 0f;
+        StickTuning tuning = stickTuning;
+        if (tuning != null && !tuning.isDefault()) {
+            float[] tuned = new float[2];
+            tuning.applyLeft(lx, ly, tuned);
+            state.thumbLX = tuned[0];
+            state.thumbLY = tuned[1];
+            tuning.applyRight(rx, ry, tuned);
+            state.thumbRX = tuned[0];
+            state.thumbRY = tuned[1];
+        }
+        else {
+            boolean leftOut = lx * lx + ly * ly >= ControlElement.STICK_DEAD_ZONE * ControlElement.STICK_DEAD_ZONE;
+            boolean rightOut = rx * rx + ry * ry >= ControlElement.STICK_DEAD_ZONE * ControlElement.STICK_DEAD_ZONE;
+            state.thumbLX = leftOut ? lx : 0f;
+            state.thumbLY = leftOut ? ly : 0f;
+            state.thumbRX = rightOut ? rx : 0f;
+            state.thumbRY = rightOut ? ry : 0f;
+        }
 
         // Only a device with a HAT axis reports its D-pad here. Others send KEYCODE_DPAD_* keys,
         // and reading the absent axis as 0 released a held D-pad on every stick movement. The D-pad

@@ -673,6 +673,7 @@ public class InputControlsView extends View {
             deselectAllElements();
         }
         else this.profile = null;
+        ExternalController.setStickTuning(this.profile != null ? this.profile.getStickTuning() : null);
         // Inputs held on the previous profile's elements must not keep moving the cursor.
         clearStickMouseSources();
         selectedElement = null;
@@ -761,8 +762,11 @@ public class InputControlsView extends View {
      * input direction; full deflection still maps to 1. Returns {x, y}.
      */
     public static float[] shapeStickMouse(float x, float y) {
+        return shapeStickMouse(x, y, ControlElement.STICK_DEAD_ZONE);
+    }
+
+    public static float[] shapeStickMouse(float x, float y, float deadZone) {
         float magnitude = (float) Math.sqrt(x * x + y * y);
-        float deadZone = ControlElement.STICK_DEAD_ZONE;
         if (magnitude <= deadZone) return new float[]{0f, 0f};
         float t = (Math.min(magnitude, 1f) - deadZone) / (1f - deadZone);
         float scale = (float) Math.pow(t, STICK_MOUSE_CURVE) / magnitude;
@@ -928,7 +932,7 @@ public class InputControlsView extends View {
         }
         for (int i = 0; i < axes.length; i++) {
             float value = values[i];
-            byte side = Math.abs(value) > ControlElement.STICK_DEAD_ZONE ? Mathf.sign(value) : 0;
+            byte side = Math.abs(value) > ExternalController.getBindingDeadZone() ? Mathf.sign(value) : 0;
             byte prev = sides[i];
             if (prev != 0 && prev != side) {
                 Binding b = axisBinding(controller, axes[i], prev);
@@ -974,7 +978,7 @@ public class InputControlsView extends View {
             float vx = xMouse ? values[p] : 0f;
             float vy = yMouse ? values[p + 1] : 0f;
             // The hat is digital (-1/0/1): no dead zone or curve, and diagonals stay (1, 1).
-            float[] shaped = axes[p] == MotionEvent.AXIS_HAT_X ? new float[]{vx, vy} : shapeStickMouse(vx, vy);
+            float[] shaped = axes[p] == MotionEvent.AXIS_HAT_X ? new float[]{vx, vy} : shapeStickMouse(vx, vy, ExternalController.getBindingDeadZone());
 
             for (int a = 0; a < 2; a++) {
                 float c = shaped[a];

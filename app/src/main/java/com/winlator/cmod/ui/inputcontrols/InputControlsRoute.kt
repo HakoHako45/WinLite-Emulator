@@ -29,6 +29,7 @@ import com.winlator.cmod.core.RemoteSources
 import com.winlator.cmod.inputcontrols.ControlsProfile
 import com.winlator.cmod.inputcontrols.ExternalController
 import com.winlator.cmod.inputcontrols.InputControlsManager
+import com.winlator.cmod.inputcontrols.StickTuning
 import com.winlator.cmod.ui.ThemedAlertHost
 import com.winlator.cmod.ui.ThemedLoadingOverlayHost
 import com.winlator.cmod.ui.filemanager.FilePickerDialog
@@ -156,6 +157,15 @@ internal class InputControlsScreenState(
     override fun onProfileSelected(profileId: Int) {
         val manager = manager ?: return
         currentProfile = if (profileId > 0) manager.getProfile(profileId) else null
+        rebuild()
+    }
+
+    override fun getStickTuning(): StickTuning = currentProfile?.stickTuning ?: StickTuning()
+
+    override fun onStickTuningChanged(tuning: StickTuning) {
+        val profile = requireProfile() ?: return
+        profile.stickTuning = tuning
+        profile.save()
         rebuild()
     }
 

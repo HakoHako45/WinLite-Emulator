@@ -222,6 +222,7 @@ public class InputControlsManager {
             int themeColor = 0;
             int fillColor = 0;
             ControlAppearance appearance = ControlAppearance.DEFAULT;
+            StickTuning stickTuning = new StickTuning();
 
             reader.beginObject();
             while (reader.hasNext()) {
@@ -245,6 +246,9 @@ public class InputControlsManager {
                 else if (name.equals("appearance")) {
                     appearance = ControlAppearance.read(reader);
                 }
+                else if (name.equals("stickTuning")) {
+                    stickTuning = StickTuning.read(reader);
+                }
                 else {
                     reader.skipValue();
                 }
@@ -256,6 +260,7 @@ public class InputControlsManager {
             profile.setThemeColor(themeColor);
             profile.setFillColor(fillColor);
             profile.setAppearance(appearance);
+            profile.setStickTuning(stickTuning);
             return profile;
         }
         catch (IOException e) {

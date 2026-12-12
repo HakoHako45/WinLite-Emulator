@@ -25,6 +25,7 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
     // profiles) are clamped on load.
     public static final float MAX_CURSOR_SPEED = 2.0f;
     private float cursorSpeed = 1.0f;
+    private StickTuning stickTuning = new StickTuning();
     private int themeColor = 0;
     private int fillColor = 0;
     private ControlAppearance appearance = ControlAppearance.DEFAULT;
@@ -64,6 +65,14 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
         if (Float.isNaN(cursorSpeed) || Float.isInfinite(cursorSpeed) || cursorSpeed <= 0f) cursorSpeed = 1.0f;
         cursorSpeed = Math.max(MIN_CURSOR_SPEED, Math.min(MAX_CURSOR_SPEED, cursorSpeed));
         this.cursorSpeed = Math.round(cursorSpeed * 100f) / 100f;
+    }
+
+    public StickTuning getStickTuning() {
+        return stickTuning;
+    }
+
+    public void setStickTuning(StickTuning tuning) {
+        this.stickTuning = tuning != null ? tuning : new StickTuning();
     }
 
     public int getThemeColor() {
@@ -177,6 +186,7 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
             data.put("id", id);
             data.put("name", name);
             data.put("cursorSpeed", Float.valueOf(cursorSpeed));
+            if (!stickTuning.isDefault()) data.put("stickTuning", stickTuning.toJSONObject());
             if (themeColor != 0) data.put("themeColor", themeColor);
             if (fillColor != 0) data.put("fillColor", fillColor);
             appearance.writeTo(data);
